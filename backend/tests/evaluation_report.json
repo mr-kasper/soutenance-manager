@@ -1,0 +1,17 @@
+{
+  "model": "openrouter/free",
+  "provider_status": {
+    "provider": "openrouter",
+    "configured": true,
+    "summary": "openrouter",
+    "classification": "openrouter",
+    "similarity": "sentence-transformers",
+    "jury": "openrouter",
+    "last_error": null
+  },
+  "domain_accuracy": 1.0,
+  "summary_keyword_coverage": 0.875,
+  "similarity_mae": 0.0647,
+  "sample_count": 6,
+  "similarity_pair_count": 3
+}

@@ -9,6 +9,7 @@ import SoutenanceRequestForm from './SoutenanceRequestForm'
 import RequestHistory from './RequestHistory'
 import { SoutenanceRequest } from '@/types/soutenance'
 import { useAuth } from '@/hooks/useAuth' // Import useAuth
+import { getStudentRequests } from '@/services/api'
 
 type Page = 'home' | 'upload' | 'history'
 
@@ -25,6 +26,16 @@ export default function MultiPageDashboard() {
             setCurrentPage(page)
         }
     }, [])
+
+    useEffect(() => {
+        if (!loading && user) {
+            getStudentRequests()
+                .then(setRequests)
+                .catch((error) => {
+                    console.error('Failed to load student requests:', error)
+                })
+        }
+    }, [loading, user])
 
     const handleNavigate = (page: Page) => {
         setCurrentPage(page)

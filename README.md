@@ -21,6 +21,69 @@ A smart thesis defense (soutenance) management platform built with FastAPI and N
 - 🗓️ **Smart Scheduling**: Automated defense scheduling
 - 🔒 **Role-Based Access**: Student, Professor, Manager roles with strict route protection.
 
+### 🤖 Member 1 — AI Evaluation
+
+The AI pipeline provides PDF text extraction, summary generation, domain classification,
+similarity checks, and jury recommendations.
+
+| Component | Primary provider | Fallback |
+|---|---|---|
+| Summary | OpenRouter free model (`openrouter/free`) | Extractive summary |
+| Domain | OpenRouter free model (`openrouter/free`) | Keyword classification |
+| Similarity | Local `sentence-transformers` embeddings | Jaccard bigram score |
+| Jury | OpenRouter free model (`openrouter/free`) | Professor keyword matching |
+
+Runtime status:
+
+```text
+GET /api/v1/students/ai/status
+```
+
+Managers can confirm or correct a report domain:
+
+```text
+PATCH /api/v1/manager/reports/{report_id}/domain
+{"domain":"IoT"}
+```
+
+Run the focused AI tests:
+
+```bash
+cd backend
+PYTHONPATH=. python -m unittest tests/test_ai_member1.py
+```
+
+AI evaluation should use labeled PDF reports and track summary quality, domain
+precision/recall, similarity accuracy, response time, and OpenRouter failure rate.
+Remote providers require network access and an active OpenRouter API key.
+
+The reproducible labeled dataset is in
+`backend/tests/evaluation_data.json`. Generate OpenRouter-free-model evaluation metrics with:
+
+```bash
+cd backend
+PYTHONPATH=. OPENROUTER_API_KEY='' \
+  python tests/evaluate_member1.py
+```
+
+The latest generated report is `backend/tests/evaluation_report.json`.
+
+Latest live/fallback evaluation:
+
+- Domain accuracy: `1.0000`
+- Summary keyword coverage: `0.8750`
+- Similarity mean absolute error: `0.0647`
+- OpenRouter summary: live success verified
+- OpenRouter classification: live success verified
+- Local similarity: `sentence-transformers`
+- Jury: live OpenRouter specialty extraction verified
+
+Live summary and sentence-transformer similarity were verified with the configured
+OpenRouter free route. Domain and jury reasoning are parsed with validated fallbacks
+when the provider returns reasoning-only or malformed responses.
+
+Detailed Member 1 setup and verification: [MEMBER1_AI.md](./MEMBER1_AI.md).
+
 ### 🧩 Member 2 Deliverables (Planning & Workflow)
 
 The planning workflow now supports:
@@ -109,7 +172,7 @@ This project supports two ways to run locally.
     # For Windows PowerShell:
     # Copy-Item backend\.env.example backend\.env
     ```
-    Make sure the `.env` file contains the `DATABASE_URL` and `GEMINI_API_KEY` as specified in the project requirements.
+    Make sure the `.env` file contains the `DATABASE_URL` and `OPENROUTER_API_KEY` as specified in the project requirements.
 
 3.  **Seed Initial Data:**
     This step populates the database with essential users (manager, student, professor).
@@ -346,7 +409,7 @@ The `.env` file in the `backend` folder should now contain:
 
 ```env
 DATABASE_URL="postgresql://postgres:admin1234@localhost:5432/Ai_Soutenance"
-GEMINI_API_KEY="AIzaSyA4DzC34gyFWPHIZXudOtDh688K0-blCoQ"
+OPENROUTER_API_KEY="YOUR_OPENROUTER_API_KEY"
 # ... other existing variables
 ```
 

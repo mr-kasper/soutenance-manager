@@ -34,12 +34,13 @@ app.add_middleware(
 
 # ===== STATIC FILE SERVING =====
 # Serve reports from the storage/reports directory
-REPORTS_DIR = Path(__file__).resolve().parent / "storage" / "reports"
+# Stored by app/api/student.py relative to the backend process directory.
+BASE_DIR = Path(__file__).resolve().parent.parent
+REPORTS_DIR = BASE_DIR / "storage" / "reports"
 REPORTS_DIR.mkdir(exist_ok=True, parents=True)
 app.mount("/reports", StaticFiles(directory=str(REPORTS_DIR)), name="reports")
 
 # Serve uploaded files
-BASE_DIR = Path(__file__).resolve().parent.parent
 UPLOADS_DIR = BASE_DIR / "uploads"
 UPLOADS_DIR.mkdir(exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")

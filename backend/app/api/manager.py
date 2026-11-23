@@ -1,6 +1,8 @@
 from typing import List
+import json
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from pydantic import BaseModel
 
 from .. import schemas, crud, models
 from ..db.session import get_db
@@ -9,6 +11,10 @@ from ..models.user import User
 from ..schemas.professor import ProfessorCreateData
 
 router = APIRouter()
+
+
+class DomainValidation(BaseModel):
+    domain: str
 
 @router.get("/professors", response_model=List[schemas.Professor], dependencies=[Depends(require_manager)])
 def get_all_professors(
@@ -202,3 +208,23 @@ def delete_professor_availability(*, db: Session = Depends(get_db), professor_id
     db.delete(availability)
     db.commit()
     return None
+
+
+@router.patch(
+    "/reports/{report_id}/domain",
+    dependencies=[Depends(require_manager)],
+)
+def validate_report_domain(report_id: int, validation: DomainValidation, db: Session = Depends(get_db)):
+    """Allow a manager to confirm or correct an AI-generated domain."""
+    report = crud.report.get(db=db, id=report_id)
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+
+    allowed_domains = {"Web", "AI", "IoT", "Mobile", "Security", "Data Science", "Other"}
+    if validation.domain not in allowed_domains:
+        raise HTTPException(status_code=400, detail="Invalid domain")
+
+    report.ai_domain = json.dumps({validation.domain: 1.0})
+    db.commit()
+    db.refresh(report)
+    return {"report_id": report.id, "domain": validation.domain, "validated": True}

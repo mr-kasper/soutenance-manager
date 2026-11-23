@@ -1,0 +1,58 @@
+{
+  "model": "openrouter/free",
+  "reports": [
+    {
+      "title": "IoT Security Framework",
+      "text": "This thesis proposes intrusion detection and encrypted communication for resource-constrained IoT sensors in smart homes.",
+      "domain": "IoT",
+      "summary_keywords": ["IoT", "security", "encryption", "sensors"]
+    },
+    {
+      "title": "Adaptive Web Platform",
+      "text": "This web application uses REST APIs, responsive interfaces and HTTP authentication for an e-commerce platform.",
+      "domain": "Web",
+      "summary_keywords": ["web", "REST", "HTTP", "platform"]
+    },
+    {
+      "title": "Mobile Health Application",
+      "text": "The Android mobile application monitors patient health data and sends encrypted notifications to healthcare providers.",
+      "domain": "Mobile",
+      "summary_keywords": ["Android", "mobile", "patient", "encrypted"]
+    },
+    {
+      "title": "Machine Learning Fraud Detection",
+      "text": "We train a deep learning model to detect financial fraud using transaction analytics and anomaly detection.",
+      "domain": "AI",
+      "summary_keywords": ["learning", "fraud", "analytics", "model"]
+    },
+    {
+      "title": "Network Security Analysis",
+      "text": "The system analyzes network traffic, firewalls and attack signatures to prevent unauthorized access.",
+      "domain": "Security",
+      "summary_keywords": ["network", "security", "attack", "firewall"]
+    },
+    {
+      "title": "Student Analytics Dashboard",
+      "text": "The dashboard performs data analytics on student performance and visualizes learning trends.",
+      "domain": "Data Science",
+      "summary_keywords": ["analytics", "student", "data", "dashboard"]
+    }
+  ],
+  "similarity_pairs": [
+    {
+      "text_a": "IoT smart home sensors use encrypted communication and intrusion detection.",
+      "text_b": "Smart home IoT devices use encryption and detect network intrusions.",
+      "expected": 0.95
+    },
+    {
+      "text_a": "A mobile application tracks patient health data.",
+      "text_b": "An Android app monitors health indicators for patients.",
+      "expected": 0.80
+    },
+    {
+      "text_a": "Deep learning detects financial fraud.",
+      "text_b": "IoT sensors encrypt smart home communication.",
+      "expected": 0.05
+    }
+  ]
+}

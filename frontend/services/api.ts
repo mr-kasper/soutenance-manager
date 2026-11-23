@@ -75,7 +75,14 @@ export const submitSoutenanceRequest = async (
 
 export const getStudentRequests = async () => {
   try {
-    const response = await api.get('/api/v1/students/soutenance-requests')
+    const [response, aiStatusResponse] = await Promise.all([
+      api.get('/api/v1/students/soutenance-requests'),
+      api.get('/api/v1/students/ai/status').catch(() => null),
+    ])
+    const aiStatus = aiStatusResponse?.data
+    const aiProvider = aiStatus?.summary === 'openrouter'
+      ? 'openrouter'
+      : 'fallback'
     // Transform backend data to match frontend types
     return response.data.map((defense: any) => ({
       id: defense.id.toString(),
@@ -86,6 +93,7 @@ export const getStudentRequests = async () => {
       summary: defense.report?.ai_summary,
       similarityScore: defense.report?.ai_similarity_score,
       createdAt: defense.report?.submission_date || new Date().toISOString(),
+      aiProvider,
     }))
   } catch (error: any) {
     if (error.response) {

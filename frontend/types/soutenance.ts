@@ -33,6 +33,7 @@ export interface SoutenanceRequest {
   scheduledDate?: string
   scheduledTime?: string
   jury?: JuryMember[]
+  aiProvider?: 'openrouter' | 'fallback'
 }
 
 export interface RequestFormData {

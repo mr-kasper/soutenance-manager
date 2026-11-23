@@ -39,9 +39,9 @@ cp backend/.env.example backend/.env
 #### Option B: Custom Configuration
 1. Copy `backend/.env.example` to `backend/.env`
 2. Open `backend/.env` in a text editor
-3. **Optional:** Add your Gemini API key to enable AI features:
+3. **Optional:** Add your OpenRouter API key to enable AI features:
    ```
-   GEMINI_API_KEY="your-actual-api-key-here"
+   OPENROUTER_API_KEY="your-openrouter-api-key"
    ```
    *(Note: The app will work without this, but AI features will return default values)*
 
@@ -160,15 +160,15 @@ All seeded accounts use the password: **`password`**
 
 ---
 
-## 🤖 Gemini AI Integration Features
+## 🤖 OpenRouter AI Integration Features
 
-The app uses the Gemini API for intelligent features:
+The app uses OpenRouter free models for intelligent features:
 - **Automated Report Summaries:** Generates concise summaries when students upload PDFs
 - **Domain Detection:** Automatically categorizes thesis topics (AI, Web, IoT, Security, etc.)
 - **Similarity Analysis:** Checks for potential plagiarism
 - **Jury Suggestions:** Recommends professors based on expertise and thesis domain
 
-**Note:** AI features require a valid `GEMINI_API_KEY` in `backend/.env`. Without it, the app returns default/fallback values.
+**Note:** AI features require a valid `OPENROUTER_API_KEY` in `backend/.env`. Without it, the app returns fallback values.
 
 ---
 
@@ -214,7 +214,7 @@ If the frontend displays TypeScript errors:
 - Verify `backend/.env` has correct `DATABASE_URL`
 
 ### AI Features Not Working
-- Verify `GEMINI_API_KEY` is set in `backend/.env`
+- Verify `OPENROUTER_API_KEY` is set in `backend/.env`
 - Check backend logs for API errors: `docker compose logs backend`
 
 ---
@@ -253,7 +253,7 @@ soutenance-manager/
 ```
 
 **Key Files to Know:**
-- **`backend/.env`**: Backend configuration (DATABASE_URL, SECRET_KEY, GEMINI_API_KEY)
+- **`backend/.env`**: Backend configuration (DATABASE_URL, SECRET_KEY, OPENROUTER_API_KEY)
 - **`docker-compose.yml`**: Defines all services (database, backend, frontend)
 - **`backend/scripts/seed_comprehensive_data.py`**: Populates test data
 
@@ -264,7 +264,7 @@ soutenance-manager/
 - **Frontend:** Next.js 14, TypeScript, Tailwind CSS, Shadcn UI, Axios, React Hook Form
 - **Backend:** FastAPI, SQLAlchemy, Pydantic, Python 3.10+, JWT Authentication
 - **Database:** PostgreSQL 15+
-- **AI:** Google Gemini API (optional)
+- **AI:** OpenRouter free chat models + local sentence embeddings
 - **DevOps:** Docker, Docker Compose
 
 ---

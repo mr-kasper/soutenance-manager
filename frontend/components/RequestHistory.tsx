@@ -138,6 +138,9 @@ export default function RequestHistory({ requests }: RequestHistoryProps) {
                         </div>
                       )}
                     </div>
+                    <p className="mt-2 text-xs text-gray-600">
+                      AI provider: {request.aiProvider === 'openrouter' ? 'OpenRouter' : 'Extractive fallback'}
+                    </p>
                   </div>
                 )}
 

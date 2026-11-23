@@ -23,6 +23,12 @@ UPLOAD_DIR.mkdir(exist_ok=True, parents=True)
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10MB
 ALLOWED_PDF_CONTENT_TYPES = {"application/pdf", "application/x-pdf", "application/acrobat", "applications/vnd.pdf"}
 
+
+@router.get("/ai/status")
+def get_ai_status(current_user: models.user.User = Depends(require_student)):
+    """Expose which AI provider and fallback are active for the current upload."""
+    return ai.AI_RUNTIME_STATUS
+
 def _sanitize_filename(filename: str) -> str:
     name = Path(filename).name
     name = name.replace(" ", "_")
@@ -68,7 +74,7 @@ async def create_soutenance_request(
         except Exception:
             pass
 
-    # AI (Gemini) with safe fallbacks - pass actual PDF path for text extraction
+    # OpenRouter AI with safe fallbacks - pass actual PDF path for text extraction
     logger = logging.getLogger(__name__)
 
     abs_path = Path(file_location).resolve()
@@ -92,7 +98,7 @@ async def create_soutenance_request(
 
     # Get domain confidence scores
     logger.info("\nClassifying Domain...")
-    domain_confidence = ai.classify_domain(title, domain, pdf_path=str(abs_path))
+    domain_confidence = ai.classify_domain(pdf_text, domain, pdf_path=str(abs_path))
     logger.info(f"Domain Confidence: {domain_confidence}")
     # Store as JSON string for database
     ai_domain = json.dumps(domain_confidence)

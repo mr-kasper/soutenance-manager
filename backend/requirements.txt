@@ -20,10 +20,11 @@ python-dotenv
 email-validator
 pydantic[email]
 python-multipart
-google-generativeai==0.7.2
 pypdf2==3.0.1
 pdfplumber==0.11.0
 pydantic-settings
 python-jose[cryptography]
 passlib[bcrypt]
 bcrypt==4.0.1
+openai>=1.55,<3
+sentence-transformers>=3.0,<6

@@ -29,14 +29,14 @@ class ExceptionHandlerMiddleware(BaseHTTPMiddleware):
 class LoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         start_time = time.time()
-        
+
         response = await call_next(request)
-        
+
         process_time = time.time() - start_time
         response.headers["X-Process-Time"] = str(process_time)
-        
+
         log_message = f"Request: {request.method} {request.url} - Status: {response.status_code} - Completed in {process_time:.4f}s"
-        
+
         # Try to get user ID if authenticated
         try:
             from app.dependencies import get_current_user_from_request_if_exists
@@ -48,7 +48,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
         client_ip = request.client.host if request.client else "unknown"
         log_message += f" - Client IP: {client_ip}"
-        
+
         logger.info(log_message)
         return response
 

@@ -39,7 +39,7 @@ export default function SoutenanceDetailsModal({ soutenance, onClose }: Props) {
       text: string
       label: string
     }
-    
+
     const statusConfig: Record<string, StatusConfig> = {
       pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pending' },
       scheduled: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Scheduled' },

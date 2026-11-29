@@ -23,7 +23,7 @@ def get_overall_stats(db: Session):
      .group_by('month')\
      .order_by('month')\
      .all()
-    
+
     monthly_thesis_defenses = [{"month": month, "count": count} for month, count in monthly_defenses_query]
 
     return {
@@ -33,4 +33,3 @@ def get_overall_stats(db: Session):
         "thesis_defenses_by_status": thesis_defenses_by_status,
         "monthly_thesis_defenses": monthly_thesis_defenses,
     }
-

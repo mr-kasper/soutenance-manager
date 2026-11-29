@@ -43,7 +43,7 @@ function Page() {
           total_requests={data.total_thesis_defenses}
           accepted_requests={data.thesis_defenses_by_status.accepted || 0}
           pending_requests={data.thesis_defenses_by_status.pending || 0}
-          refused_requests={data.thesis_defenses_by_status.declined || 0}
+          refused_requests={data.thesis_defenses_by_status.refused || 0}
           total_students={data.total_students}
           total_professors={data.total_professors}
         />

@@ -36,12 +36,12 @@ export default function AssignedSoutenances({ soutenances, loading }: Props) {
       setDownloadingId(null)
     }
   }
-  
+
   const filtered = soutenances.filter(s => {
-    const matchesSearch = 
+    const matchesSearch =
       s.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       s.studentName.toLowerCase().includes(searchTerm.toLowerCase())
-    
+
     const matchesStatus = statusFilter === 'all' || s.status === statusFilter
     return matchesSearch && matchesStatus
   })

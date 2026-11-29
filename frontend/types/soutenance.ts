@@ -1,4 +1,4 @@
-export type SoutenanceStatus = 'pending' | 'accepted' | 'refused'
+export type SoutenanceStatus = 'pending' | 'accepted' | 'refused' | 'scheduled' | 'evaluated'
 
 export type Domain = 'Web' | 'AI' | 'IoT' | 'Mobile' | 'Security' | 'Data Science' | 'Other'
 
@@ -55,7 +55,7 @@ export interface AssignedSoutenance {
   studentName: string
   studentEmail: string
   domain: Domain
-  status: 'pending' | 'in_progress' | 'evaluated' | 'scheduled'
+  status: 'pending' | 'accepted' | 'refused' | 'scheduled' | 'evaluated'
   scheduledDate?: string
   scheduledTime?: string
   defendanceDate?: string

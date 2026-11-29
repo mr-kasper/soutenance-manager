@@ -100,9 +100,11 @@ export interface StatsData {
   total_students: number;
   total_professors: number;
   thesis_defenses_by_status: {
-    declined?: number;
+    refused?: number;
     accepted?: number;
     pending?: number;
+    scheduled?: number;
+    evaluated?: number;
   };
   monthly_thesis_defenses: {
     month: string;
@@ -204,7 +206,7 @@ export const getEvaluations = async () => {
   }
 }
 
-export const updateDefenseStatus = async (id: number, status: 'accepted' | 'declined') => {
+export const updateDefenseStatus = async (id: number, status: 'accepted' | 'refused') => {
   try {
     const response = await api.patch(`/api/v1/thesis-defenses/${id}/`, { status });
     return response.data;
@@ -259,9 +261,10 @@ export const getJurySuggestions = async (defenseId: number): Promise<JurySuggest
 };
 
 export interface UpdateDefensePayload {
-  status?: 'accepted' | 'declined' | 'pending';
+  status?: 'pending' | 'accepted' | 'refused' | 'scheduled' | 'evaluated';
   defense_date?: string;
   defense_time?: string;
+  room_id?: number;
 }
 
 export const updateDefenseDetails = async (id: number, payload: UpdateDefensePayload) => {
@@ -273,6 +276,23 @@ export const updateDefenseDetails = async (id: number, payload: UpdateDefensePay
       throw new Error(error.response.data.detail || 'Failed to update defense details');
     }
     throw new Error('Network error. Please check your connection.');
+  }
+};
+
+export interface Room {
+  id: number;
+  name: string;
+  location?: string;
+  capacity?: number;
+  is_active: boolean;
+}
+
+export const getRooms = async (): Promise<Room[]> => {
+  try {
+    const response = await api.get('/api/v1/manager/rooms');
+    return response.data;
+  } catch (error: any) {
+    throw new Error(error.response?.data?.detail || 'Failed to fetch rooms');
   }
 };
 

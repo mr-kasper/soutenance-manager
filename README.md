@@ -21,6 +21,58 @@ A smart thesis defense (soutenance) management platform built with FastAPI and N
 - 🗓️ **Smart Scheduling**: Automated defense scheduling
 - 🔒 **Role-Based Access**: Student, Professor, Manager roles with strict route protection.
 
+### 🧩 Member 2 Deliverables (Planning & Workflow)
+
+The planning workflow now supports:
+
+- **Room management** (`rooms`): create/list/update rooms used during scheduling.
+- **Professor availability** (`professor_availabilities`): weekly slots managed by managers.
+- **Conflict detection** when scheduling:
+    - room double booking prevention,
+    - jury overlap detection (same date/time),
+    - professor availability validation.
+- **Defense lifecycle standardization** with statuses:
+    - `pending`, `accepted`, `refused`, `scheduled`, `evaluated`.
+- **Cancellation and rescheduling**:
+    - `POST /api/v1/thesis-defenses/{id}/cancel`
+    - `POST /api/v1/thesis-defenses/{id}/reschedule`
+- **Decision history tracking** (`defense_decision_history`) with actor, transition, action, notes, and timestamp.
+
+#### New/Updated Manager APIs
+
+- `GET /api/v1/manager/rooms`
+- `POST /api/v1/manager/rooms`
+- `PATCH /api/v1/manager/rooms/{room_id}`
+- `GET /api/v1/manager/professors/{professor_id}/availabilities`
+- `POST /api/v1/manager/professors/{professor_id}/availabilities`
+- `DELETE /api/v1/manager/professors/{professor_id}/availabilities/{availability_id}`
+
+#### New/Updated Defense Workflow APIs
+
+- `PATCH /api/v1/thesis-defenses/{defense_id}`: validates status transitions and scheduling conflicts.
+- `GET /api/v1/thesis-defenses/{defense_id}/history`: returns decision history.
+- `POST /api/v1/thesis-defenses/{defense_id}/cancel`: cancels planned/accepted defense and returns to `pending`.
+- `POST /api/v1/thesis-defenses/{defense_id}/reschedule`: sets a new room/date/time and enforces conflict checks.
+
+#### Migration Note
+
+If your database already exists, apply:
+
+```bash
+docker compose exec backend psql "$DATABASE_URL" -f backend/scripts/migrate_member2_workflow.sql
+```
+
+The project also auto-creates new tables on startup, but existing tables need explicit `ALTER TABLE` migration for new columns.
+
+#### Demo Scenario (Member 2)
+
+1. Create rooms using manager API.
+2. Set professor availabilities.
+3. Accept a pending defense, then schedule it with room/date/time and jury.
+4. Attempt a conflicting schedule to show 409 conflict response.
+5. Cancel the defense, then reschedule it.
+6. Open history endpoint to show full decision trace.
+
 ---
 
 ## 📋 Prerequisites

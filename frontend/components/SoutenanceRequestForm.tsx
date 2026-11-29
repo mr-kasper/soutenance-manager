@@ -204,4 +204,3 @@ export default function SoutenanceRequestForm({ onSubmit, onCancel }: Soutenance
     </div>
   )
 }
-

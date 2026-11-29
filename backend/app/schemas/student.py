@@ -32,6 +32,8 @@ class StudentDashboardStats(BaseModel):
     pending: int
     accepted: int
     refused: int
+    scheduled: int = 0
+    evaluated: int = 0
     recent_requests: list["ThesisDefense"] = []
     upcoming_defenses: list["ThesisDefense"] = []
 

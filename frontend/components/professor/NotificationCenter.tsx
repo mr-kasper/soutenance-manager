@@ -15,7 +15,7 @@ export default function NotificationCenter() {
     const fetchNotifications = async () => {
       try {
         let data: ProfessorNotification[] = []
-        
+
         // Essayer d'obtenir les données de l'API, sinon utiliser les données mock
         try {
           data = await getProfessorNotifications()
@@ -30,7 +30,7 @@ export default function NotificationCenter() {
             localStorage.setItem('notifications', JSON.stringify(data))
           }
         }
-        
+
         setNotifications(data)
       } catch (error) {
         console.error('Failed to fetch notifications:', error)
@@ -49,7 +49,7 @@ export default function NotificationCenter() {
   const handleMarkAsRead = async (id: number) => {
     try {
       await markNotificationAsRead(id)
-      setNotifications(notifications.map(n => 
+      setNotifications(notifications.map(n =>
         n.id === id ? { ...n, est_lue: true } : n
       ))
     } catch (error) {

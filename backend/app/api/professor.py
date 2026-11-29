@@ -25,19 +25,19 @@ from ..dependencies import require_professor
 router = APIRouter()
 
 class AssignedSoutenanceSchema(BaseModel):
-   
+
     id: int
     title: str
     studentName: str
     studentEmail: str
     domain: str
     status: str
-    aiSummary: Optional[str] = None  
+    aiSummary: Optional[str] = None
     aiSimilarityScore: Optional[float] = None
-    scheduledDate: Optional[str] = None  
-    scheduledTime: Optional[str] = None  
+    scheduledDate: Optional[str] = None
+    scheduledTime: Optional[str] = None
     juryRole: str
-    
+
     class Config:
         from_attributes = True
 
@@ -66,7 +66,7 @@ class NotificationSchema(BaseModel):
     message: str
     is_read: bool
     creation_date: str  # ISO format datetime
-    
+
     class Config:
         from_attributes = True
 
@@ -106,9 +106,9 @@ async def get_assigned_soutenances(
     current_user: models.user.User = Depends(require_professor),
     db: Session = Depends(get_db)
 ) -> List[dict]:
-    
+
     professor_id = current_user.id
-    
+
     try:
         soutenances_data = db.query(
             models.ThesisDefense.id,
@@ -120,8 +120,8 @@ async def get_assigned_soutenances(
                 models.User.first_name,
                 " ",
                 models.User.last_name
-            ).label("student_name"),  
-            models.User.email.label("student_email"),  
+            ).label("student_name"),
+            models.User.email.label("student_email"),
             models.Student.major.label("domain"),
             models.Report.ai_summary,
             models.Report.ai_similarity_score,
@@ -141,7 +141,7 @@ async def get_assigned_soutenances(
             isouter=True
         ).filter(
             models.JuryMember.professor_id == professor_id
-        ).all()  
+        ).all()
 
         result = []
         for row in soutenances_data:
@@ -158,9 +158,9 @@ async def get_assigned_soutenances(
                 "scheduledTime": str(row.defense_time) if row.defense_time else None,
                 "juryRole": row.jury_role.value if row.jury_role else None
             })
-        
+
         return result
-        
+
     except Exception as e:
         print(f" Erreur lors de la récupération des soutenances: {str(e)}")
         raise HTTPException(
@@ -174,7 +174,7 @@ async def get_soutenance_detail(
     current_user: models.user.User = Depends(require_professor),
     db: Session = Depends(get_db)
 ) -> dict:
-    
+
     professor_id = current_user.id
 
     try:
@@ -184,20 +184,20 @@ async def get_soutenance_detail(
                 models.JuryMember.professor_id == professor_id
             )
         ).first()
-        
+
         if not access_check:
             raise HTTPException(
                 status_code=403,
                 detail="Vous n'êtes pas assigné à cette soutenance"
             )
-        
+
         soutenance_data = db.query(
             models.ThesisDefense.id,
             models.ThesisDefense.title,
             models.ThesisDefense.status,
             models.ThesisDefense.defense_date,
             models.ThesisDefense.defense_time,
-            
+
             func.concat(
                 models.User.first_name,
                 " ",
@@ -205,12 +205,12 @@ async def get_soutenance_detail(
             ).label("student_name"),
             models.User.email.label("student_email"),
             models.Student.major.label("domain"),
-            
+
             models.Report.ai_summary,
             models.Report.ai_similarity_score,
-            
+
             models.JuryMember.role.label("jury_role")
-            
+
         ).join(
             models.JuryMember,
             models.JuryMember.thesis_defense_id == models.ThesisDefense.id
@@ -227,13 +227,13 @@ async def get_soutenance_detail(
         ).filter(
             models.ThesisDefense.id == defense_id
         ).first()
-        
+
         if not soutenance_data:
             raise HTTPException(
                 status_code=404,
                 detail="Soutenance non trouvée"
             )
-        
+
         return {
             "id": soutenance_data.id,
             "title": soutenance_data.title,
@@ -247,7 +247,7 @@ async def get_soutenance_detail(
             "scheduledTime": str(soutenance_data.defense_time) if soutenance_data.defense_time else None,
             "juryRole": soutenance_data.jury_role.value if soutenance_data.jury_role else None
         }
-        
+
     except HTTPException:
         raise
     except Exception as e:
@@ -264,9 +264,9 @@ async def download_report(
     current_user: models.user.User = Depends(require_professor),
     db: Session = Depends(get_db)
 ):
-    
+
     professor_id = current_user.id
-    
+
     try:
         access_check = db.query(models.JuryMember).filter(
             and_(
@@ -274,54 +274,54 @@ async def download_report(
                 models.JuryMember.professor_id == professor_id
             )
         ).first()
-        
+
         if not access_check:
             raise HTTPException(
                 status_code=403,
                 detail="Vous n'êtes pas assigné à cette soutenance"
             )
-        
+
         defense = db.query(models.ThesisDefense).filter(
             models.ThesisDefense.id == defense_id
         ).first()
-        
+
         if not defense:
             raise HTTPException(
                 status_code=404,
                 detail="Soutenance non trouvée"
             )
-        
+
         if not defense.report_id:
             raise HTTPException(
                 status_code=404,
                 detail="Aucun rapport disponible pour cette soutenance"
             )
-        
+
         report = db.query(models.Report).filter(
             models.Report.id == defense.report_id
         ).first()
-        
+
         if not report:
             raise HTTPException(
                 status_code=404,
                 detail="Rapport non trouvé"
             )
-        
+
         report_path = os.path.join("storage", "reports", report.file_name)
-        
+
         if not os.path.exists(report_path):
             print(f"⚠️  Fichier non trouvé: {report_path}")
             raise HTTPException(
                 status_code=404,
                 detail=f"Fichier du rapport non trouvé: {report.file_name}"
             )
-        
+
         return FileResponse(
             path=report_path,
             media_type="application/pdf",
             filename=f"report-defense-{defense_id}.pdf"
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:
@@ -340,9 +340,9 @@ async def submit_evaluation(
     current_user: models.user.User = Depends(require_professor),
     db: Session = Depends(get_db)
 ) -> dict:
-    
+
     professor_id = current_user.id
-    
+
     try:
         access_check = db.query(models.JuryMember).filter(
             and_(
@@ -350,41 +350,41 @@ async def submit_evaluation(
                 models.JuryMember.professor_id == professor_id
             )
         ).first()
-        
+
         if not access_check:
             raise HTTPException(
                 status_code=403,
                 detail="Vous n'êtes pas assigné à cette soutenance"
             )
-        
+
         defense = db.query(models.ThesisDefense).filter(
             models.ThesisDefense.id == defense_id
         ).first()
-        
+
         if not defense:
             raise HTTPException(
                 status_code=404,
                 detail="Soutenance non trouvée"
             )
-        
+
         existing_evaluation = db.query(models.ProfessorEvaluation).filter(
             and_(
                 models.ProfessorEvaluation.thesis_defense_id == defense_id,
                 models.ProfessorEvaluation.professor_id == professor_id
             )
         ).first()
-        
-        
+
+
         if existing_evaluation:
             print(f"📝 Mise à jour de l'évaluation {existing_evaluation.id}")
-            
+
             existing_evaluation.score = evaluation_data.score
             existing_evaluation.comments = evaluation_data.comments
-            
+
             defense.status = 'evaluated'
-            
+
             db.commit()
-            
+
             return {
                 "success": True,
                 "message": "Évaluation mise à jour avec succès",
@@ -397,21 +397,21 @@ async def submit_evaluation(
             }
         else:
             print(f"✍️  Création d'une nouvelle évaluation")
-            
+
             new_evaluation = models.ProfessorEvaluation(
                 thesis_defense_id=defense_id,
                 professor_id=professor_id,
                 score=evaluation_data.score,
                 comments=evaluation_data.comments
             )
-            
+
             db.add(new_evaluation)
 
             defense.status = 'evaluated'
-            
+
             db.commit()
-            db.refresh(new_evaluation)  
-            
+            db.refresh(new_evaluation)
+
             return {
                 "success": True,
                 "message": "Évaluation soumise avec succès",
@@ -422,12 +422,12 @@ async def submit_evaluation(
                     "submittedAt": new_evaluation.submission_date.isoformat()
                 }
             }
-        
+
     except HTTPException:
         raise
     except Exception as e:
         print(f"❌ Erreur lors de la soumission de l'évaluation: {str(e)}")
-        db.rollback()  
+        db.rollback()
         raise HTTPException(
             status_code=500,
             detail="Erreur serveur lors de la soumission"
@@ -437,18 +437,18 @@ async def submit_evaluation(
 async def get_notifications(
     current_user: models.user.User = Depends(require_professor),
     db: Session = Depends(get_db)
-) -> List[dict]: 
+) -> List[dict]:
     professor_id = current_user.id
-    
+
     try:
         notifications = db.query(models.Notification).filter(
             models.Notification.user_id == professor_id
         ).order_by(
-            models.Notification.creation_date.desc()  
+            models.Notification.creation_date.desc()
         ).all()
-        
+
         return notifications
-    
+
     except Exception as e:
         print(f"❌ Erreur lors de la récupération des notifications: {str(e)}")
         raise HTTPException(
@@ -463,41 +463,41 @@ async def mark_notification_read(
     current_user: models.user.User = Depends(require_professor),
     db: Session = Depends(get_db)
 ) -> dict:
- 
+
     professor_id = current_user.id
-    
+
     try:
         notification = db.query(models.Notification).filter(
             models.Notification.id == notification_id
         ).first()
-        
+
         if not notification:
             raise HTTPException(
                 status_code=404,
                 detail=f"Notification {notification_id} non trouvée"
             )
-        
+
         if notification.user_id != professor_id:
             raise HTTPException(
                 status_code=403,
                 detail="Vous n'avez pas accès à cette notification"
             )
-        
+
         notification.is_read = True
-        
+
         db.commit()
-        
+
         db.refresh(notification)
-        
+
         return {
             "success": True,
             "message": "Notification marquée comme lue",
-            "notification": notification  
+            "notification": notification
         }
-    
+
     except HTTPException:
-        raise  
-    
+        raise
+
     except Exception as e:
         print(f"❌ Erreur lors du marquage de notification: {str(e)}")
         db.rollback()

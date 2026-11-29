@@ -18,3 +18,8 @@ node_modules/
 Thumbs.db
 .vscode/
 .idea/
+
+# Secrets and environment variables
+.env
+.env.*
+!.env.example

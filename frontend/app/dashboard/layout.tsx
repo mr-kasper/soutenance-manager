@@ -20,7 +20,7 @@ export default function DashboardLayout({
   // If user is null, withAuth on individual pages will redirect.
   // This layout won't render for unauthenticated users in practice.
   if (!user) {
-    return null; 
+    return null;
   }
 
   return (

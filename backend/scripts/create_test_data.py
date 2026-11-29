@@ -35,7 +35,7 @@ def create_test_student():
         )
         db.add(test_user)
         db.flush()  # Get the user ID
-        
+
         # Create student details
         test_student = Student(
             user_id=test_user.id,
@@ -45,14 +45,14 @@ def create_test_student():
         )
         db.add(test_student)
         db.commit()
-        
+
         print("✓ Test student created successfully!")
         print(f"  - User ID: {test_user.id}")
         print(f"  - Email: {test_user.email}")
         print(f"  - Name: {test_user.first_name} {test_user.last_name}")
         print(f"  - Major: {test_student.major}")
         print(f"  - CNE: {test_student.cne}")
-        
+
     except Exception as e:
         print(f"✗ Error creating test student: {e}")
         db.rollback()

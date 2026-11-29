@@ -10,7 +10,20 @@ class CRUDThesisDefense:
         self.model = model
 
     def get(self, db: Session, id: Any) -> models.ThesisDefense | None:
-        return db.query(self.model).filter(self.model.id == id).first()
+        return (
+            db.query(self.model)
+            .options(
+                joinedload(self.model.student).joinedload(models.Student.user),
+                joinedload(self.model.report),
+                joinedload(self.model.room),
+                joinedload(self.model.jury_members)
+                .joinedload(models.JuryMember.professor)
+                .joinedload(models.Professor.user),
+                joinedload(self.model.decision_history),
+            )
+            .filter(self.model.id == id)
+            .first()
+        )
 
     def get_multi(self, db: Session, *, skip: int = 0, limit: int = 100) -> List[models.ThesisDefense]:
         return (
@@ -18,6 +31,11 @@ class CRUDThesisDefense:
             .options(
                 joinedload(self.model.student).joinedload(models.Student.user),
                 joinedload(self.model.report),
+                joinedload(self.model.room),
+                joinedload(self.model.jury_members)
+                .joinedload(models.JuryMember.professor)
+                .joinedload(models.Professor.user),
+                joinedload(self.model.decision_history),
             )
             .offset(skip)
             .limit(limit)
@@ -31,6 +49,11 @@ class CRUDThesisDefense:
             .options(
                 joinedload(self.model.student).joinedload(models.Student.user),
                 joinedload(self.model.report),
+                joinedload(self.model.room),
+                joinedload(self.model.jury_members)
+                .joinedload(models.JuryMember.professor)
+                .joinedload(models.Professor.user),
+                joinedload(self.model.decision_history),
             )
             .filter(self.model.student_id == student_id)
             .order_by(self.model.id.desc())
@@ -64,10 +87,10 @@ class CRUDThesisDefense:
             update_data = obj_in
         else:
             update_data = obj_in.model_dump(exclude_unset=True)
-        
+
         for field, value in update_data.items():
             setattr(db_obj, field, value)
-            
+
         db.add(db_obj)
         db.commit()
         db.refresh(db_obj)

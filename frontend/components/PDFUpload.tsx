@@ -126,4 +126,3 @@ export default function PDFUpload({ onFileSelect, selectedFile }: PDFUploadProps
     </div>
   )
 }
-

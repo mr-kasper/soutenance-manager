@@ -17,7 +17,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { getProfessors, Professor, updateDefenseDetails, assignJuryMember, getJurySuggestions, JurySuggestion } from "@/services/api"; // Import Professor and getProfessors
+import { getProfessors, getRooms, Professor, Room, updateDefenseDetails, assignJuryMember, getJurySuggestions, JurySuggestion } from "@/services/api";
 
 // Define the enum for JuryRole
 const JuryRole = z.enum(["president", "secretary", "examiner", "member"]);
@@ -28,6 +28,9 @@ const formSchema = z.object({
     required_error: "A defense date is required.",
   }),
   defense_time: z.string().min(1, "A defense time is required."),
+  room_id: z.number({
+    required_error: "A room is required.",
+  }),
   jury_members: z.array(z.object({
     professorId: z.number(),
     role: JuryRole,
@@ -46,11 +49,13 @@ export function ScheduleDefenseSheet({
     defaultValues: {
       defense_date: defense.defense_date ? new Date(defense.defense_date) : undefined,
       defense_time: defense.defense_time || "",
+      room_id: defense.room_id || undefined,
       jury_members: defense.jury_members ? defense.jury_members.map((jm: any) => ({ professorId: jm.professor_id, role: jm.role || 'examiner' })) : [], // Pre-fill if available
     },
   });
 
   const [professors, setProfessors] = React.useState<Professor[]>([]);
+  const [rooms, setRooms] = React.useState<Room[]>([]);
   const [professorsLoading, setProfessorsLoading] = React.useState(true);
   const [professorsError, setProfessorsError] = React.useState<string | null>(null);
   const [isJuryPopoverOpen, setJuryPopoverOpen] = React.useState(false);
@@ -71,8 +76,9 @@ export function ScheduleDefenseSheet({
   React.useEffect(() => {
     async function loadProfessors() {
       try {
-        const fetchedProfessors = await getProfessors();
+        const [fetchedProfessors, fetchedRooms] = await Promise.all([getProfessors(), getRooms()]);
         setProfessors(fetchedProfessors);
+        setRooms(fetchedRooms.filter((room) => room.is_active));
       } catch (e: any) {
         setProfessorsError(e.message);
       } finally {
@@ -102,9 +108,10 @@ export function ScheduleDefenseSheet({
     try {
       // Step 1: Update defense status, date, and time
       await updateDefenseDetails(defense.id, {
-        status: 'accepted',
+        status: 'scheduled',
         defense_date: format(values.defense_date, "yyyy-MM-dd"),
         defense_time: values.defense_time,
+        room_id: values.room_id,
       });
 
       // Step 2: Assign each jury member with a specific role
@@ -194,6 +201,27 @@ export function ScheduleDefenseSheet({
           className="col-span-3"
           {...form.register("defense_time")}
         />
+      </div>
+
+      <div className="grid grid-cols-4 items-center gap-4">
+        <Label htmlFor="room_id" className="text-right">
+          Room
+        </Label>
+        <Select
+          value={form.watch("room_id") ? String(form.watch("room_id")) : undefined}
+          onValueChange={(value) => form.setValue("room_id", Number(value), { shouldValidate: true })}
+        >
+          <SelectTrigger className="col-span-3">
+            <SelectValue placeholder="Select room" />
+          </SelectTrigger>
+          <SelectContent>
+            {rooms.map((room) => (
+              <SelectItem key={room.id} value={String(room.id)}>
+                {room.name}{room.location ? ` - ${room.location}` : ""}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* AI Jury Suggestions */}

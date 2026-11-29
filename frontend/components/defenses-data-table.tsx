@@ -502,6 +502,3 @@ export function DefensesDataTable({
     </div>
   )
 }
-
-
-

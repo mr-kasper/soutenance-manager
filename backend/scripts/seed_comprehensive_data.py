@@ -18,13 +18,13 @@ from app.core.security import get_password_hash
 
 def seed_comprehensive_data():
     """Insert comprehensive test data into the database."""
-    
+
     print("🔨 Creating tables...")
     Base.metadata.create_all(bind=engine)
     print("✅ Tables created/verified\n")
-    
+
     db = SessionLocal()
-    
+
     try:
         # Check if data already exists
         existing_defense = db.query(ThesisDefense).first()
@@ -34,10 +34,10 @@ def seed_comprehensive_data():
             if response.lower() != 'y':
                 print("Skipping seed.")
                 return
-        
+
         # Get existing users or create them
         print("📝 Checking/Creating users...")
-        
+
         # Get or create students
         students_data = [
             {"email": "student@example.com", "first_name": "Alice", "last_name": "Student", "cni": "ST001", "major": "Computer Science", "cne": "CNE2024001", "year": 5},
@@ -45,7 +45,7 @@ def seed_comprehensive_data():
             {"email": "carol.student@example.com", "first_name": "Carol", "last_name": "White", "cni": "ST003", "major": "AI & ML", "cne": "CNE2024003", "year": 5},
             {"email": "david.student@example.com", "first_name": "David", "last_name": "Brown", "cni": "ST004", "major": "Cybersecurity", "cne": "CNE2024004", "year": 5},
         ]
-        
+
         student_users = []
         for s_data in students_data:
             user = db.query(User).filter(User.email == s_data["email"]).first()
@@ -63,7 +63,7 @@ def seed_comprehensive_data():
                 db.add(user)
                 db.flush()
                 print(f"✅ Created user: {user.email}")
-            
+
             # Check if Student record exists
             student = db.query(Student).filter(Student.user_id == user.id).first()
             if not student:
@@ -75,16 +75,16 @@ def seed_comprehensive_data():
                 )
                 db.add(student)
                 print(f"✅ Created student record for: {user.email}")
-            
+
             student_users.append(user)
-        
+
         # Get or create professors
         professors_data = [
             {"email": "professor@example.com", "first_name": "John", "last_name": "Professor", "cni": "PR001", "specialty": "Machine Learning"},
             {"email": "prof.smith@example.com", "first_name": "Emily", "last_name": "Smith", "cni": "PR002", "specialty": "Distributed Systems"},
             {"email": "prof.jones@example.com", "first_name": "Michael", "last_name": "Jones", "cni": "PR003", "specialty": "Cloud Computing"},
         ]
-        
+
         professor_users = []
         for p_data in professors_data:
             user = db.query(User).filter(User.email == p_data["email"]).first()
@@ -102,7 +102,7 @@ def seed_comprehensive_data():
                 db.add(user)
                 db.flush()
                 print(f"✅ Created user: {user.email}")
-            
+
             # Check if Professor record exists
             professor = db.query(Professor).filter(Professor.user_id == user.id).first()
             if not professor:
@@ -112,14 +112,14 @@ def seed_comprehensive_data():
                 )
                 db.add(professor)
                 print(f"✅ Created professor record for: {user.email}")
-            
+
             professor_users.append(user)
-        
+
         db.flush()
-        
+
         # Create reports and thesis defenses
         print("\n📝 Creating thesis defenses...")
-        
+
         defenses_data = [
             {
                 "student": student_users[0],
@@ -158,7 +158,7 @@ def seed_comprehensive_data():
                 "domain": "Security"
             },
         ]
-        
+
         for i, def_data in enumerate(defenses_data):
             # Create report
             report = Report(
@@ -170,7 +170,7 @@ def seed_comprehensive_data():
             )
             db.add(report)
             db.flush()
-            
+
             # Create thesis defense
             defense = ThesisDefense(
                 student_id=def_data['student'].id,
@@ -183,7 +183,7 @@ def seed_comprehensive_data():
             )
             db.add(defense)
             db.flush()
-            
+
             # Add jury members for scheduled/accepted defenses
             if def_data['status'] in ['scheduled', 'accepted']:
                 jury1 = JuryMember(
@@ -197,12 +197,12 @@ def seed_comprehensive_data():
                     role=JuryRole.member
                 )
                 db.add_all([jury1, jury2])
-            
+
             print(f"✅ Created defense: {defense.title} (Status: {defense.status})")
-        
+
         # Create notifications
         print("\n📝 Creating notifications...")
-        
+
         for i, prof in enumerate(professor_users[:2]):
             notif = Notification(
                 user_id=prof.id,
@@ -213,9 +213,9 @@ def seed_comprehensive_data():
                 creation_date=datetime.now() - timedelta(days=i)
             )
             db.add(notif)
-        
+
         db.commit()
-        
+
         print("\n" + "="*60)
         print("✅ COMPREHENSIVE DATA SEEDED SUCCESSFULLY!")
         print("="*60)
@@ -229,13 +229,13 @@ def seed_comprehensive_data():
         print("   - Manager: manager@example.com")
         print("   - Students: student@example.com, bob.student@example.com, etc.")
         print("   - Professors: professor@example.com, prof.smith@example.com, etc.")
-        
+
     except Exception as e:
         db.rollback()
         print(f"\n❌ Error seeding database: {str(e)}")
         import traceback
         traceback.print_exc()
-        
+
     finally:
         db.close()
 

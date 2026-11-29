@@ -62,7 +62,7 @@ def require_role(required_roles: list[UserRole]):
     return role_checker
 
 def require_min_role(min_required_role: UserRole):
-    
+
     role_hierarchy = {
         UserRole.student: 1,
         UserRole.professor: 2,
@@ -70,7 +70,7 @@ def require_min_role(min_required_role: UserRole):
     }
 
     def role_checker(current_user: User = Depends(get_current_user)):
-        
+
         user_level = role_hierarchy.get(current_user.role, 0)
         required_level = role_hierarchy.get(min_required_role, 0)
 

@@ -140,7 +140,7 @@ function ManagerRequestsPage() {
 
       {loading && <p>Loading...</p>}
       {error && <p className="text-red-500">{error}</p>}
-      
+
       {!loading && !error && (
         <StudentRequestsTable
           students={pendingStudents}

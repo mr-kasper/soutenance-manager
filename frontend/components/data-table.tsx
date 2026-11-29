@@ -174,8 +174,8 @@ const columns: ColumnDef<z.infer<typeof schema>>[] = [
       // Handle Decline request directly
       const handleDeclineRequest = async () => {
         try {
-          await updateDefenseStatus(defense.id, 'declined');
-          toast.success(`Request for ${defense.title} has been declined.`);
+          await updateDefenseStatus(defense.id, 'refused');
+          toast.success(`Request for ${defense.title} has been refused.`);
           if (onUpdate) {
             onUpdate();
           }

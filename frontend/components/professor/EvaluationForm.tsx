@@ -32,7 +32,7 @@ export default function EvaluationForm({
   const isEditMode = initialData.score !== undefined
 
   // Validation
-  const isValid = score >= 0 && score <= 20 
+  const isValid = score >= 0 && score <= 20
   const scorePercentage = (score / 20) * 100
 
   const getScoreColor = (value: number) => {
@@ -149,7 +149,7 @@ export default function EvaluationForm({
           rows={4}
           className="w-full px-3 py-2 border border-gray-900 text-black bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600 disabled:bg-gray-100"
         />
-      
+
       </div>
 
       {/* Boutons d'action */}

@@ -70,33 +70,33 @@ async def create_soutenance_request(
 
     # AI (Gemini) with safe fallbacks - pass actual PDF path for text extraction
     logger = logging.getLogger(__name__)
-    
+
     abs_path = Path(file_location).resolve()
     rel_path = new_filename
-    
+
     logger.info(f"\n{'='*70}")
     logger.info(f"AI PROCESSING START - Title: {title}")
     logger.info(f"PDF Path: {abs_path}")
     logger.info(f"Student Claimed Domain: {domain}")
     logger.info(f"{'='*70}")
-    
+
     # Extract and log PDF content
     pdf_text = ai.extract_pdf_text(str(abs_path))
     logger.info(f"Extracted PDF Text: {len(pdf_text)} characters")
     logger.info(f"Preview: {pdf_text[:200]}...")
-    
+
     # Generate summary
     logger.info("\nGenerating AI Summary...")
     ai_summary = ai.summarize(title, pdf_path=str(abs_path))
     logger.info(f"AI Summary: {ai_summary}")
-    
+
     # Get domain confidence scores
     logger.info("\nClassifying Domain...")
     domain_confidence = ai.classify_domain(title, domain, pdf_path=str(abs_path))
     logger.info(f"Domain Confidence: {domain_confidence}")
     # Store as JSON string for database
     ai_domain = json.dumps(domain_confidence)
-    
+
     # Calculate similarity with previous reports
     logger.info("\nCalculating Similarity...")
     prior_defenses = crud.thesis_defense.get_by_student(db=db, student_id=student_id)
@@ -108,16 +108,16 @@ async def create_soutenance_request(
                 'title': defense.title,
                 'content': defense.report.ai_summary or defense.title
             })
-    
+
     similarity_result = ai.similarity_score(title, prior_reports, pdf_path=str(abs_path))
     logger.info(f"Similarity Result: {similarity_result}")
     # Store similarity as float (max similarity score)
     ai_similarity_score = similarity_result['max_similarity'] if similarity_result else 0.0
-    
+
     logger.info(f"\n{'='*70}")
     logger.info("AI PROCESSING COMPLETE")
     logger.info(f"{'='*70}\n")
-    
+
     # Create Report entry with the saved relative path
     report_data = schemas.ReportCreate(
         file_name=rel_path,
@@ -127,7 +127,7 @@ async def create_soutenance_request(
         student_id=student_id
     )
     new_report = crud.report.create(db=db, obj_in=report_data)
-    
+
     # Create ThesisDefense entry
     defense_data = schemas.ThesisDefenseCreate(
         title=title,
@@ -136,13 +136,13 @@ async def create_soutenance_request(
         status="pending"
     )
     new_thesis_defense = crud.thesis_defense.create(db=db, obj_in=defense_data)
-    
+
     # Update student's domain if provided
     student = db.query(models.Student).filter(models.Student.user_id == student_id).first()
     if student and domain:
         student.major = domain
         db.commit()
-    
+
     db.refresh(new_thesis_defense)
     return new_thesis_defense
 
@@ -184,6 +184,8 @@ def get_student_dashboard(
         pending=sum(1 for d in defenses if d.status == "pending"),
         accepted=sum(1 for d in defenses if d.status == "accepted"),
         refused=sum(1 for d in defenses if d.status == "refused"),
+        scheduled=sum(1 for d in defenses if d.status == "scheduled"),
+        evaluated=sum(1 for d in defenses if d.status == "evaluated"),
         recent_requests=defenses[:5],
         upcoming_defenses=upcoming,
     )
@@ -202,9 +204,9 @@ def get_single_request(
     defense = db.query(models.ThesisDefense).filter(models.ThesisDefense.id == defense_id).first()
     if not defense:
         raise HTTPException(status_code=404, detail="Request not found")
-    
+
     # Ensure the request belongs to this student or the user is a manager/professor
     if defense.student_id != current_user.id and current_user.role in ['student']:
         raise HTTPException(status_code=403, detail="Not authorized to view this request")
-    
+
     return defense

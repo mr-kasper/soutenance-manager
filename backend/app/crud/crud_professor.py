@@ -18,7 +18,7 @@ class CRUDProfessor:
         The user is created as active by default.
         """
         hashed_password = get_password_hash(obj_in.password)
-        
+
         # Create the User object
         db_user = User(
             email=obj_in.email,
@@ -29,18 +29,18 @@ class CRUDProfessor:
             role=UserRole.professor,
             is_active=True  # Professor account is active immediately
         )
-        
+
         # Create the Professor details object
         db_professor_details = Professor(
             specialty=obj_in.specialty,
             user=db_user  # Associate with the User object
         )
-        
+
         db.add(db_user)
         db.add(db_professor_details)
         db.commit()
         db.refresh(db_user)
-        
+
         return db_user
 
 professor = CRUDProfessor()

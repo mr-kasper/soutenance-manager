@@ -15,8 +15,8 @@ export default function Page() {
     async function fetchData() {
       try {
         const jsonData = await getDefenses(); // Use the API function
-        const acceptedDefenses = jsonData.filter((defense: any) => defense.status === 'accepted');
-        setData(acceptedDefenses);
+        const scheduledDefenses = jsonData.filter((defense: any) => defense.status === 'scheduled' || defense.status === 'evaluated');
+        setData(scheduledDefenses);
       } catch (e: any) {
         setError(e.message);
       } finally {

@@ -29,7 +29,7 @@ def create_student_registration(db: Session, student_in: StudentRegistration) ->
     The user is created as inactive by default.
     """
     hashed_password = get_password_hash(student_in.password)
-    
+
     # Create the User object
     db_user = User(
         email=student_in.email,
@@ -41,16 +41,16 @@ def create_student_registration(db: Session, student_in: StudentRegistration) ->
         role=UserRole.student,
         is_active=False  # The account is inactive until approved by a manager
     )
-    
+
     # Create the Student details object
     db_student_details = Student(
         cne=student_in.cne,
         user=db_user  # Associate with the User object
     )
-    
+
     db.add(db_user)
     db.add(db_student_details)
     db.commit()
     db.refresh(db_user)
-    
+
     return db_user

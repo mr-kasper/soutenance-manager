@@ -40,7 +40,7 @@ export default function ProfessorDashboard() {
     const fetchData = async () => {
       try {
         let data: AssignedSoutenance[] = []
-        
+
         // Essayer d'obtenir les données de l'API, sinon utiliser les données mock
         try {
           data = await getProfessorAssignedSoutenances()
@@ -48,9 +48,9 @@ export default function ProfessorDashboard() {
           console.log('API not available, using mock data...')
           data = MOCK_ASSIGNED_SOUTENANCES
         }
-        
+
         setSoutenances(data)
-        
+
         // Calculer les stats
         setStats(calculateStats(data))
       } catch (error) {

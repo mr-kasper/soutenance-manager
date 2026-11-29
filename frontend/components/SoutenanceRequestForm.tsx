@@ -54,7 +54,7 @@ export default function SoutenanceRequestForm({ onSubmit, onCancel }: Soutenance
         title: formData.title,
         domain: formData.domain,
         status: 'pending',
-        pdfUrl: response.pdfUrl,
+        reportId: response.reportId,
         summary: response.summary,
         similarityScore: response.similarityScore,
         createdAt: new Date().toISOString(),

@@ -3,6 +3,7 @@
 import { Clock, CheckCircle, XCircle, FileText, Calendar, Users, AlertCircle } from 'lucide-react'
 import { SoutenanceRequest } from '@/types/soutenance'
 import { format } from 'date-fns'
+import { openReportFile } from '@/services/api'
 
 interface RequestHistoryProps {
   requests: SoutenanceRequest[]
@@ -160,7 +161,18 @@ export default function RequestHistory({ requests }: RequestHistoryProps) {
                   </div>
                 )}
 
-                {request.pdfUrl && (
+                {request.reportId ? (
+                  <div className="mt-3">
+                    <button
+                      type="button"
+                      onClick={() => openReportFile(request.reportId!).catch((err) => alert(err.message))}
+                      className="inline-flex items-center space-x-2 text-sm text-primary-600 hover:text-primary-700"
+                    >
+                      <FileText className="h-4 w-4" />
+                      <span>View Report</span>
+                    </button>
+                  </div>
+                ) : request.pdfUrl && (
                   <div className="mt-3">
                     <a
                       href={request.pdfUrl}

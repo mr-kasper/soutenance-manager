@@ -23,23 +23,42 @@ api.interceptors.request.use(
   }
 );
 
-// Helper function to construct file URLs
-const toFileUrl = (maybePath?: string | null) => {
-  if (!maybePath) return ''
-  if (maybePath.startsWith('http://') || maybePath.startsWith('https://')) return maybePath
+// Member 3 (BUG-05): reports are no longer public static files. They are
+// fetched with the user's token from GET /api/v1/reports/{id}/file and opened
+// as a blob URL, so a link can never be shared without authentication.
+export const fetchReportBlob = async (reportId: number): Promise<Blob> => {
+  try {
+    const response = await api.get(`/api/v1/reports/${reportId}/file`, { responseType: 'blob' })
+    return response.data
+  } catch (error: any) {
+    if (error.response?.status === 403) throw new Error('You are not allowed to open this report')
+    if (error.response?.status === 404) throw new Error('Report file not found')
+    throw new Error('Failed to open report')
+  }
+}
 
-  // In our new setup, the backend serves files from /reports/filename.ext
-  // So we just need to combine the base URL with that path.
-  const normalized = maybePath.replace(/^\/+/, '')
-  const reportPath = normalized.startsWith('reports/') ? normalized : `reports/${normalized}`
-
-  return `${API_BASE_URL}/${reportPath}`
+export const openReportFile = async (reportId: number): Promise<void> => {
+  // Open the tab synchronously (popup blockers) and fill it once the blob is ready.
+  const target = typeof window !== 'undefined' ? window.open('', '_blank') : null
+  try {
+    const blob = await fetchReportBlob(reportId)
+    const url = URL.createObjectURL(blob)
+    if (target) {
+      target.location.href = url
+    } else if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener')
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (error) {
+    target?.close()
+    throw error
+  }
 }
 
 
 export interface SubmitRequestResponse {
   id: string
-  pdfUrl: string
+  reportId?: number
   summary?: string
   similarityScore?: number
   domain?: string
@@ -57,7 +76,7 @@ export const submitSoutenanceRequest = async (
 
     return {
       id: response.data.id.toString(),
-      pdfUrl: toFileUrl(response.data.report?.file_name),
+      reportId: response.data.report?.id,
       summary: response.data.report?.ai_summary,
       similarityScore: response.data.report?.ai_similarity_score,
       domain: response.data.report?.ai_domain,
@@ -89,7 +108,7 @@ export const getStudentRequests = async () => {
       title: defense.title,
       domain: defense.report?.ai_domain || 'Unknown',
       status: defense.status,
-      pdfUrl: toFileUrl(defense.report?.file_name),
+      reportId: defense.report?.id,
       summary: defense.report?.ai_summary,
       similarityScore: defense.report?.ai_similarity_score,
       createdAt: defense.report?.submission_date || new Date().toISOString(),

@@ -21,6 +21,8 @@ import os
 from .. import schemas, models, crud
 from ..db.session import get_db
 from ..dependencies import require_professor
+from ..core.pdf_validation import PDFValidationError, resolve_inside
+from ..core.storage import get_reports_dir
 
 router = APIRouter()
 
@@ -307,13 +309,17 @@ async def download_report(
                 detail="Rapport non trouvé"
             )
 
-        report_path = os.path.join("storage", "reports", report.file_name)
+        # Member 3 (BUG-05): same storage directory as the upload endpoint,
+        # path traversal refused, no server path in the error detail.
+        try:
+            report_path = str(resolve_inside(get_reports_dir(), report.file_name))
+        except PDFValidationError:
+            report_path = None
 
-        if not os.path.exists(report_path):
-            print(f"⚠️  Fichier non trouvé: {report_path}")
+        if not report_path or not os.path.exists(report_path):
             raise HTTPException(
                 status_code=404,
-                detail=f"Fichier du rapport non trouvé: {report.file_name}"
+                detail="Fichier du rapport non trouvé"
             )
 
         return FileResponse(

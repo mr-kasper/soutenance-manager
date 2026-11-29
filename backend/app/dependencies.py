@@ -89,3 +89,9 @@ def require_min_role(min_required_role: UserRole):
 require_student = require_min_role(UserRole.student)
 require_professor = require_min_role(UserRole.professor)
 require_manager = require_min_role(UserRole.manager)
+
+# Exact-role check (Member 3, BUG-06): ``require_student`` above is a *minimum*
+# role, so professors/managers pass it and then hit a foreign-key error (500)
+# when they try to create a student-owned record. Endpoints that create
+# student data must use this strict variant, which answers 403.
+require_student_only = require_role([UserRole.student])

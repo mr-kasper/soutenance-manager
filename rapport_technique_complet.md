@@ -1,12 +1,6 @@
 # Rapport Technique & Synthèse — Contribution du Membre 2
 ## Projet : Soutenance Manager
 
-**Membre :** Membre 2  
-**Dépôt GitHub :** `mr-kasper/soutenance-manager`  
-**Branche :** `main`  
-**Commit :** `129eb1f`  
-**Message du commit :** `FEAT: develop thesis defense workflow and management features`
-
 ---
 
 # 1. Présentation générale & Besoins couverts

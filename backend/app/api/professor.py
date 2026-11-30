@@ -21,6 +21,8 @@ import os
 from .. import schemas, models, crud
 from ..db.session import get_db
 from ..dependencies import require_professor
+from ..core.pdf_validation import PDFValidationError, resolve_inside
+from ..core.storage import get_reports_dir
 
 router = APIRouter()
 
@@ -89,18 +91,6 @@ def read_professors(
     professors = crud.crud_professor.get_multi(db, skip=skip, limit=limit)
     return professors
 
-@router.get("/{professor_id}", response_model=schemas.Professor)
-def read_professor(
-    *,
-    db: Session = Depends(get_db),
-    professor_id: int,
-    current_user: models.user.User = Depends(require_professor)
-):
-    professor = crud.crud_professor.get(db, id=professor_id)
-    if not professor:
-        raise HTTPException(status_code=404, detail="Professor not found")
-    return professor
-
 @router.get("/assigned-soutenances", response_model=List[AssignedSoutenanceSchema])
 async def get_assigned_soutenances(
     current_user: models.user.User = Depends(require_professor),
@@ -150,7 +140,7 @@ async def get_assigned_soutenances(
                 "title": row.title,
                 "studentName": row.student_name,
                 "studentEmail": row.student_email,
-                "domain": row.domain,
+                "domain": row.domain or "Non spécifié",
                 "status": row.status,
                 "aiSummary": row.ai_summary,
                 "aiSimilarityScore": row.ai_similarity_score,
@@ -239,7 +229,7 @@ async def get_soutenance_detail(
             "title": soutenance_data.title,
             "studentName": soutenance_data.student_name,
             "studentEmail": soutenance_data.student_email,
-            "domain": soutenance_data.domain,
+            "domain": soutenance_data.domain or "Non spécifié",
             "status": soutenance_data.status,
             "aiSummary": soutenance_data.ai_summary,
             "aiSimilarityScore": soutenance_data.ai_similarity_score,
@@ -307,13 +297,17 @@ async def download_report(
                 detail="Rapport non trouvé"
             )
 
-        report_path = os.path.join("storage", "reports", report.file_name)
+        # Member 3 (BUG-05): same storage directory as the upload endpoint,
+        # path traversal refused, no server path in the error detail.
+        try:
+            report_path = str(resolve_inside(get_reports_dir(), report.file_name))
+        except PDFValidationError:
+            report_path = None
 
-        if not os.path.exists(report_path):
-            print(f"⚠️  Fichier non trouvé: {report_path}")
+        if not report_path or not os.path.exists(report_path):
             raise HTTPException(
                 status_code=404,
-                detail=f"Fichier du rapport non trouvé: {report.file_name}"
+                detail="Fichier du rapport non trouvé"
             )
 
         return FileResponse(
@@ -505,3 +499,19 @@ async def mark_notification_read(
             status_code=500,
             detail="Erreur serveur lors du marquage de notification"
         )
+
+
+# Declared LAST on purpose (fix BUG-07): a path parameter route such as
+# "/{professor_id}" captures every single-segment path declared after it
+# ("/assigned-soutenances", "/notifications" -> 422). Static routes first.
+@router.get("/{professor_id}", response_model=schemas.Professor)
+def read_professor(
+    *,
+    db: Session = Depends(get_db),
+    professor_id: int,
+    current_user: models.user.User = Depends(require_professor)
+):
+    professor = crud.crud_professor.get(db, id=professor_id)
+    if not professor:
+        raise HTTPException(status_code=404, detail="Professor not found")
+    return professor

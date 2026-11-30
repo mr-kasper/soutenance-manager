@@ -23,3 +23,15 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Test reports (Member 3)
+.pytest_cache/
+.coverage
+coverage.xml
+pytest-report.xml
+htmlcov/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+frontend/vitest-report.xml
+backend/storage/

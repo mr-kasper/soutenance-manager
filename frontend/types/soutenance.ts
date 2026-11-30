@@ -25,7 +25,8 @@ export interface SoutenanceRequest {
   title: string
   domain: Domain
   status: SoutenanceStatus
-  pdfUrl?: string
+  pdfUrl?: string // local blob URL (demo mode only)
+  reportId?: number // authenticated download: GET /api/v1/reports/{reportId}/file
   summary?: string
   similarityScore?: number
   createdAt: string

@@ -1,14 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from pathlib import Path
 
 # Import Base, engine, and SessionLocal from the database session module
 from app.db.session import Base, engine
 from app import models
 
 # Import all API routers
-from app.api import professor, student, thesis_defense, stats, auth, user, manager
+from app.api import professor, student, thesis_defense, stats, auth, user, manager, reports
+from app.core.storage import get_reports_dir
 
 # Create database tables on startup
 Base.metadata.create_all(bind=engine)
@@ -32,18 +31,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ===== STATIC FILE SERVING =====
-# Serve reports from the storage/reports directory
-# Stored by app/api/student.py relative to the backend process directory.
-BASE_DIR = Path(__file__).resolve().parent.parent
-REPORTS_DIR = BASE_DIR / "storage" / "reports"
-REPORTS_DIR.mkdir(exist_ok=True, parents=True)
-app.mount("/reports", StaticFiles(directory=str(REPORTS_DIR)), name="reports")
-
-# Serve uploaded files
-UPLOADS_DIR = BASE_DIR / "uploads"
-UPLOADS_DIR.mkdir(exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+# ===== REPORT FILES =====
+# Member 3 (BUG-05): uploaded reports are no longer exposed through a public
+# StaticFiles mount on /reports (nor the unused /uploads mount). They are served
+# only through the authenticated endpoint GET /api/v1/reports/{report_id}/file,
+# see app/api/reports.py for the access rules.
+get_reports_dir()
 
 # ===== REGISTER ROUTERS =====
 # Include all routers with versioned prefixes
@@ -54,6 +47,7 @@ app.include_router(thesis_defense.router, prefix="/api/v1/thesis-defenses", tags
 app.include_router(professor.router, prefix="/api/v1/professors", tags=["professors"])
 app.include_router(student.router, prefix="/api/v1/students", tags=["students"])
 app.include_router(stats.router, prefix="/api/v1/stats", tags=["statistics"]) # Added from dev branch
+app.include_router(reports.router, prefix="/api/v1/reports", tags=["reports"])
 
 from fastapi.openapi.utils import get_openapi
 

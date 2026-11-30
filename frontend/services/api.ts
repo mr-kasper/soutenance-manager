@@ -23,23 +23,60 @@ api.interceptors.request.use(
   }
 );
 
-// Helper function to construct file URLs
-const toFileUrl = (maybePath?: string | null) => {
-  if (!maybePath) return ''
-  if (maybePath.startsWith('http://') || maybePath.startsWith('https://')) return maybePath
+// Member 3 (BUG-05): reports are no longer public static files. They are
+// fetched with the user's token from GET /api/v1/reports/{id}/file and opened
+// as a blob URL, so a link can never be shared without authentication.
+export const fetchReportBlob = async (reportId: number): Promise<Blob> => {
+  try {
+    const response = await api.get(`/api/v1/reports/${reportId}/file`, { responseType: 'blob' })
+    return response.data
+  } catch (error: any) {
+    if (error.response?.status === 403) throw new Error('You are not allowed to open this report')
+    if (error.response?.status === 404) throw new Error('Report file not found')
+    throw new Error('Failed to open report')
+  }
+}
 
-  // In our new setup, the backend serves files from /reports/filename.ext
-  // So we just need to combine the base URL with that path.
-  const normalized = maybePath.replace(/^\/+/, '')
-  const reportPath = normalized.startsWith('reports/') ? normalized : `reports/${normalized}`
-
-  return `${API_BASE_URL}/${reportPath}`
+export const openReportFile = async (reportId: number): Promise<void> => {
+  // Open the tab synchronously (popup blockers) and fill it once the blob is ready.
+  const target = typeof window !== 'undefined' ? window.open('', '_blank') : null
+  try {
+    const blob = await fetchReportBlob(reportId)
+    const url = URL.createObjectURL(blob)
+    if (target) {
+      target.location.href = url
+    } else if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener')
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (error) {
+    target?.close()
+    throw error
+  }
 }
 
 
+/** Turn a FastAPI `detail` (string, object or validation list) into a readable message. */
+export const describeApiError = (detail: unknown, fallback: string): string => {
+  if (!detail) return fallback
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    return detail.map((d: any) => d?.msg ?? JSON.stringify(d)).join(' ; ') || fallback
+  }
+  if (typeof detail === 'object') {
+    const obj = detail as { message?: string; conflicts?: { type?: string; professor_id?: number }[] }
+    if (obj.message) {
+      const parts = (obj.conflicts ?? []).map((c) => c.type?.replace(/_/g, ' ')).filter(Boolean)
+      return parts.length ? `${obj.message} (${parts.join(', ')})` : obj.message
+    }
+    return JSON.stringify(detail)
+  }
+  return String(detail)
+}
+
 export interface SubmitRequestResponse {
   id: string
-  pdfUrl: string
+  reportId?: number
   summary?: string
   similarityScore?: number
   domain?: string
@@ -57,7 +94,7 @@ export const submitSoutenanceRequest = async (
 
     return {
       id: response.data.id.toString(),
-      pdfUrl: toFileUrl(response.data.report?.file_name),
+      reportId: response.data.report?.id,
       summary: response.data.report?.ai_summary,
       similarityScore: response.data.report?.ai_similarity_score,
       domain: response.data.report?.ai_domain,
@@ -89,7 +126,7 @@ export const getStudentRequests = async () => {
       title: defense.title,
       domain: defense.report?.ai_domain || 'Unknown',
       status: defense.status,
-      pdfUrl: toFileUrl(defense.report?.file_name),
+      reportId: defense.report?.id,
       summary: defense.report?.ai_summary,
       similarityScore: defense.report?.ai_similarity_score,
       createdAt: defense.report?.submission_date || new Date().toISOString(),
@@ -146,7 +183,7 @@ export const getDefenses = async () => {
 
 export const getProfessorAssignedSoutenances = async () => {
   try {
-    const response = await api.get('/api/v1/professors/assigned-soutenances/')
+    const response = await api.get('/api/v1/professors/assigned-soutenances')
     return response.data
   } catch (error: any) {
     throw new Error(error.response?.data?.detail || 'Failed to fetch assigned soutenances')
@@ -155,7 +192,7 @@ export const getProfessorAssignedSoutenances = async () => {
 
 export const getSoutenanceDetail = async (defenseId: number) => {
   try {
-    const response = await api.get(`/api/v1/professors/soutenances/${defenseId}/`)
+    const response = await api.get(`/api/v1/professors/soutenances/${defenseId}`)
     return response.data
   } catch (error: any) {
     throw new Error(error.response?.data?.detail || 'Failed to fetch soutenance detail')
@@ -164,7 +201,7 @@ export const getSoutenanceDetail = async (defenseId: number) => {
 
 export const downloadReport = async (defenseId: number) => {
   try {
-    const response = await api.get(`/api/v1/professors/soutenances/${defenseId}/report/download/`, {
+    const response = await api.get(`/api/v1/professors/soutenances/${defenseId}/report/download`, {
       responseType: 'blob'
     })
     return response.data
@@ -196,7 +233,7 @@ export const submitEvaluation = async (
 ) => {
   try {
     const response = await api.post(
-      `/api/v1/professors/soutenances/${soutenanceId}/evaluation/`,
+      `/api/v1/professors/soutenances/${soutenanceId}/evaluation`,
       evaluationData
     )
     return response.data
@@ -214,13 +251,13 @@ export const getEvaluations = async () => {
   }
 }
 
-export const updateDefenseStatus = async (id: number, status: 'accepted' | 'refused') => {
+export const updateDefenseStatus = async (id: number, status: 'pending' | 'accepted' | 'refused') => {
   try {
-    const response = await api.patch(`/api/v1/thesis-defenses/${id}/`, { status });
+    const response = await api.patch(`/api/v1/thesis-defenses/${id}`, { status });
     return response.data;
   } catch (error: any) {
     if (error.response) {
-      throw new Error(error.response.data.detail || 'Failed to update defense status');
+      throw new Error(describeApiError(error.response.data?.detail, 'Failed to update defense status'));
     }
     throw new Error('Network error. Please check your connection.');
   }
@@ -277,11 +314,11 @@ export interface UpdateDefensePayload {
 
 export const updateDefenseDetails = async (id: number, payload: UpdateDefensePayload) => {
   try {
-    const response = await api.patch(`/api/v1/thesis-defenses/${id}/`, payload);
+    const response = await api.patch(`/api/v1/thesis-defenses/${id}`, payload);
     return response.data;
   } catch (error: any) {
     if (error.response) {
-      throw new Error(error.response.data.detail || 'Failed to update defense details');
+      throw new Error(describeApiError(error.response.data?.detail, 'Failed to update defense details'));
     }
     throw new Error('Network error. Please check your connection.');
   }
@@ -317,18 +354,16 @@ export const assignJuryMember = async (defenseId: number, professorId: number, r
     role: role,
   };
   try {
-    const response = await api.post(`/api/v1/thesis-defenses/${defenseId}/jury/`, payload);
+    const response = await api.post(`/api/v1/thesis-defenses/${defenseId}/jury`, payload);
     return response.data;
   } catch (error: any) {
     if (error.response) {
-      if (error.response.status === 409) {
+      // 409 with a plain string = professor already on this jury (idempotent).
+      // 409 with {message, conflicts} = real scheduling conflict -> surface it.
+      if (error.response.status === 409 && typeof error.response.data?.detail === 'string') {
         return null;
       }
-      let detail = error.response.data.detail;
-      if (typeof detail === 'object' && detail !== null) {
-        detail = JSON.stringify(detail);
-      }
-      throw new Error(detail || `Failed to assign professor ${professorId}`);
+      throw new Error(describeApiError(error.response.data?.detail, `Failed to assign professor ${professorId}`));
     }
     throw new Error('Network error. Please check your connection.');
   }

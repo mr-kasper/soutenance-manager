@@ -54,6 +54,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { ScheduleDefenseSheet } from "@/components/schedule-defense-sheet";
+import { canScheduleDefense } from "@/lib/defense-workflow";
 import {
   Sheet,
   SheetContent,
@@ -179,10 +180,12 @@ const columns: ColumnDef<z.infer<typeof schema>>[] = [
           if (onUpdate) {
             onUpdate();
           }
-        } catch (error) {
-          toast.error("Failed to decline request.");
+        } catch (error: any) {
+          toast.error(error?.message || "Failed to decline request.");
         }
       };
+      // Evaluated defenses are terminal in the backend state machine.
+      const actionable = canScheduleDefense(defense.status);
 
       return (
         <Sheet> {/* Outer Sheet for the ScheduleDefenseSheet */}
@@ -199,23 +202,23 @@ const columns: ColumnDef<z.infer<typeof schema>>[] = [
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               {/* This DropdownMenuItem now triggers the Sheet */}
-              <SheetTrigger asChild>
-                <DropdownMenuItem>
+              <SheetTrigger asChild disabled={!actionable}>
+                <DropdownMenuItem disabled={!actionable}>
                   Accept
                 </DropdownMenuItem>
               </SheetTrigger>
               {/* Decline request remains a direct action */}
-              <DropdownMenuItem onClick={handleDeclineRequest}>
+              <DropdownMenuItem disabled={!actionable} onClick={handleDeclineRequest}>
                 Decline request
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <SheetContent className="sm:max-w-xl">
-            <SheetHeader>
-              <SheetTitle>Schedule Defense for "{defense.title}"</SheetTitle>
+          <SheetContent className="w-full overflow-y-auto px-6 sm:max-w-xl">
+            <SheetHeader className="space-y-1 pr-6 text-left">
+              <SheetTitle className="break-words leading-snug">Schedule Defense for "{defense.title}"</SheetTitle>
               <SheetDescription>
-                Assign defense date, time, and jury members.
+                Accepting the request records it as accepted, then assigns the room, date, time and jury.
               </SheetDescription>
             </SheetHeader>
             {/* The actual form component */}

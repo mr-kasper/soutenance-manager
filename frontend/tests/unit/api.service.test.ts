@@ -49,3 +49,40 @@ describe('services/api', () => {
     expect(api.defaults.baseURL).toBe('http://api.example:8000')
   })
 })
+
+describe('services/api - manager scheduling helpers', () => {
+  it('turns a 409 conflict object into a readable message', async () => {
+    const { describeApiError } = await import('@/services/api')
+    expect(describeApiError({ message: 'Scheduling conflict detected', conflicts: [{ type: 'room_conflict' }] }, 'x'))
+      .toBe('Scheduling conflict detected (room conflict)')
+    expect(describeApiError("Invalid transition from 'pending' to 'scheduled'", 'x')).toBe("Invalid transition from 'pending' to 'scheduled'")
+    expect(describeApiError([{ msg: 'field required' }], 'x')).toBe('field required')
+    expect(describeApiError(undefined, 'fallback')).toBe('fallback')
+  })
+
+  it('PATCHes the defense without a trailing slash and surfaces conflict details', async () => {
+    const { api, updateDefenseDetails } = await import('@/services/api')
+    const patch = vi.spyOn(api, 'patch').mockRejectedValueOnce({
+      response: { status: 409, data: { detail: { message: 'Scheduling conflict detected', conflicts: [{ type: 'jury_conflict' }] } } },
+    })
+    await expect(updateDefenseDetails(5, { status: 'scheduled' })).rejects.toThrow('Scheduling conflict detected (jury conflict)')
+    expect(patch).toHaveBeenCalledWith('/api/v1/thesis-defenses/5', { status: 'scheduled' })
+  })
+
+  it('treats a duplicate jury member as already assigned but reports real conflicts', async () => {
+    const { api, assignJuryMember } = await import('@/services/api')
+    const post = vi.spyOn(api, 'post')
+      .mockRejectedValueOnce({ response: { status: 409, data: { detail: 'Professor already assigned to this jury.' } } })
+      .mockRejectedValueOnce({ response: { status: 409, data: { detail: { message: 'Scheduling conflict detected', conflicts: [] } } } })
+    await expect(assignJuryMember(5, 10, 'president')).resolves.toBeNull()
+    await expect(assignJuryMember(5, 11, 'examiner')).rejects.toThrow('Scheduling conflict detected')
+    expect(post).toHaveBeenCalledWith('/api/v1/thesis-defenses/5/jury', { thesis_defense_id: 5, professor_id: 10, role: 'president' })
+  })
+
+  it('loads professor defenses from the backend endpoint (no trailing slash)', async () => {
+    const { api, getProfessorAssignedSoutenances } = await import('@/services/api')
+    const get = vi.spyOn(api, 'get').mockResolvedValueOnce({ data: [{ id: 1 }] } as any)
+    await expect(getProfessorAssignedSoutenances()).resolves.toEqual([{ id: 1 }])
+    expect(get).toHaveBeenCalledWith('/api/v1/professors/assigned-soutenances')
+  })
+})

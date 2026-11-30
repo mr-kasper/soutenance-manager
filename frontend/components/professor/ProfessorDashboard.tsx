@@ -1,11 +1,10 @@
 // Frontend/components/professor/ProfessorDashboard.tsx
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Users, Clock, CheckCircle, FileText, Bell } from 'lucide-react'
 import { AssignedSoutenance, ProfessorStats } from '@/types/soutenance'
 import { getProfessorAssignedSoutenances } from '@/services/api'
-import { MOCK_ASSIGNED_SOUTENANCES } from '@/data/mockProfessorData'
 import AssignedSoutenances from '@/components/professor/AssignedSoutenanceCard'
 import NotificationCenter from '@/components/professor/NotificationCenter'
 
@@ -25,6 +24,7 @@ export default function ProfessorDashboard() {
     scheduledCount: 0,
   })
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [showNotifications, setShowNotifications] = useState(false)
 
   const calculateStats = (data: AssignedSoutenance[]) => {
@@ -36,35 +36,29 @@ export default function ProfessorDashboard() {
     }
   }
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        let data: AssignedSoutenance[] = []
-
-        // Essayer d'obtenir les données de l'API, sinon utiliser les données mock
-        try {
-          data = await getProfessorAssignedSoutenances()
-        } catch (apiError) {
-          console.log('API not available, using mock data...')
-          data = MOCK_ASSIGNED_SOUTENANCES
-        }
-
-        setSoutenances(data)
-
-        // Calculer les stats
-        setStats(calculateStats(data))
-      } catch (error) {
-        console.error('Failed to fetch soutenances:', error)
-        // Fallback to mock data on error
-        setSoutenances(MOCK_ASSIGNED_SOUTENANCES)
-        setStats(calculateStats(MOCK_ASSIGNED_SOUTENANCES))
-      } finally {
-        setLoading(false)
-      }
+  // Assigned defenses come from the backend only (GET /api/v1/professors/assigned-soutenances),
+  // which filters on the logged-in professor's jury memberships.
+  const fetchData = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await getProfessorAssignedSoutenances()
+      const list = Array.isArray(data) ? data : []
+      setSoutenances(list)
+      setStats(calculateStats(list))
+    } catch (err: any) {
+      console.error('Failed to fetch assigned soutenances:', err)
+      setSoutenances([])
+      setStats(calculateStats([]))
+      setError(err?.message || 'Impossible de charger les soutenances assignées.')
+    } finally {
+      setLoading(false)
     }
-
-    fetchData()
   }, [])
+
+  useEffect(() => {
+    fetchData()
+  }, [fetchData])
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -88,6 +82,19 @@ export default function ProfessorDashboard() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {error && (
+          <div role="alert" className="mb-6 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={fetchData}
+              className="rounded border border-red-300 bg-white px-3 py-1 font-medium hover:bg-red-100"
+            >
+              Réessayer
+            </button>
+          </div>
+        )}
+
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
           <StatCard

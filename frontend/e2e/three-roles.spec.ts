@@ -51,8 +51,7 @@ test.describe.serial('Three-role journey', () => {
     expect(scheduled.status(), await scheduled.text()).toBe(200)
   })
 
-  test('3. BUG-07: professor dashboard shows the real assigned defense', async ({ page }) => {
-    test.fail(true, 'BUG-07: /assigned-soutenances is shadowed; the dashboard silently shows mock data')
+  test('3. professor dashboard shows the real assigned defense from the database', async ({ page }) => {
     await loginThroughUi(page, professor)
     await expect(page).toHaveURL(/\/professor\/dashboard/)
     await expect(page.getByText(title)).toBeVisible({ timeout: 5000 })

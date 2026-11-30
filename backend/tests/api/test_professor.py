@@ -128,17 +128,53 @@ def test_evaluation_is_recorded_in_decision_history(client, db, assigned, profes
 
 
 # ------------------------------------------------ BUG-07: route shadowing
-@pytest.mark.xfail(strict=True, reason="BUG-07: GET /assigned-soutenances is captured by /{professor_id} (422)")
-def test_assigned_soutenances_list(client, assigned, professor):
+def test_assigned_soutenances_list_comes_from_the_database(client, assigned, professor, student):
+    """BUG-07 fixed: the static route is no longer captured by /{professor_id}."""
+    response = client.get(f"{PROF}/assigned-soutenances", headers=auth(professor))
+    assert response.status_code == 200, response.text
+    items = response.json()
+    assert [item["id"] for item in items] == [assigned.id]
+    item = items[0]
+    assert item["title"] == "Smart grid forecasting"
+    assert item["juryRole"] == "president"
+    assert item["status"] == "scheduled"
+    assert item["studentEmail"] == student.email
+
+
+def test_assigned_soutenances_are_scoped_to_the_logged_in_professor(client, db, assigned, student, other_professor):
+    other_defense = create_defense(db, student, status="accepted", title="Other jury")
+    add_jury(db, other_defense, other_professor, role="member")
+    mine = client.get(f"{PROF}/assigned-soutenances", headers=auth(other_professor)).json()
+    assert [item["title"] for item in mine] == ["Other jury"]
+
+
+def test_assigned_soutenances_without_student_major_still_load(client, db, professor):
+    from factories import create_user
+
+    no_major = create_user(db, "student", major=None)
+    defense = create_defense(db, no_major, status="scheduled")
+    add_jury(db, defense, professor)
     response = client.get(f"{PROF}/assigned-soutenances", headers=auth(professor))
     assert response.status_code == 200
-    assert [item["id"] for item in response.json()] == [assigned.id]
+    assert response.json()[0]["domain"] == "Non spécifié"
 
 
-def test_assigned_soutenances_currently_returns_422(client, assigned, professor):
-    """Characterisation of BUG-07 (keeps the diagnosis visible in the report)."""
-    response = client.get(f"{PROF}/assigned-soutenances", headers=auth(professor))
-    assert response.status_code == 422
+def test_assigned_soutenances_rbac(client, db, assigned):
+    from factories import create_user
+
+    student_user = create_user(db, "student")
+    manager_user = create_user(db, "manager")
+    assert client.get(f"{PROF}/assigned-soutenances").status_code == 401
+    assert client.get(f"{PROF}/assigned-soutenances", headers=auth(student_user)).status_code == 403
+    # require_professor is a minimum-role guard: a manager passes it but sits on no jury
+    manager_view = client.get(f"{PROF}/assigned-soutenances", headers=auth(manager_user))
+    assert manager_view.status_code == 200 and manager_view.json() == []
+
+
+def test_professor_by_id_route_still_works(client, professor):
+    response = client.get(f"{PROF}/{professor.id}", headers=auth(professor))
+    assert response.status_code == 200
+    assert response.json()["user_id"] == professor.id
 
 
 def test_frontend_trailing_slash_urls_are_redirected(client, professor):
@@ -155,7 +191,7 @@ def test_professor_evaluations_route_exists(client, professor):
     assert response.status_code == 200
 
 
-@pytest.mark.xfail(strict=True, reason="BUG-07 (same cause): GET /notifications is captured by /{professor_id}")
+@pytest.mark.xfail(strict=True, reason="NEW-01: NotificationSchema.creation_date is str but the model returns datetime (500)")
 def test_list_notifications(client, db, professor):
     create_notification(db, professor)
     response = client.get(f"{PROF}/notifications", headers=auth(professor))

@@ -56,6 +56,24 @@ export const openReportFile = async (reportId: number): Promise<void> => {
 }
 
 
+/** Turn a FastAPI `detail` (string, object or validation list) into a readable message. */
+export const describeApiError = (detail: unknown, fallback: string): string => {
+  if (!detail) return fallback
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    return detail.map((d: any) => d?.msg ?? JSON.stringify(d)).join(' ; ') || fallback
+  }
+  if (typeof detail === 'object') {
+    const obj = detail as { message?: string; conflicts?: { type?: string; professor_id?: number }[] }
+    if (obj.message) {
+      const parts = (obj.conflicts ?? []).map((c) => c.type?.replace(/_/g, ' ')).filter(Boolean)
+      return parts.length ? `${obj.message} (${parts.join(', ')})` : obj.message
+    }
+    return JSON.stringify(detail)
+  }
+  return String(detail)
+}
+
 export interface SubmitRequestResponse {
   id: string
   reportId?: number
@@ -165,7 +183,7 @@ export const getDefenses = async () => {
 
 export const getProfessorAssignedSoutenances = async () => {
   try {
-    const response = await api.get('/api/v1/professors/assigned-soutenances/')
+    const response = await api.get('/api/v1/professors/assigned-soutenances')
     return response.data
   } catch (error: any) {
     throw new Error(error.response?.data?.detail || 'Failed to fetch assigned soutenances')
@@ -174,7 +192,7 @@ export const getProfessorAssignedSoutenances = async () => {
 
 export const getSoutenanceDetail = async (defenseId: number) => {
   try {
-    const response = await api.get(`/api/v1/professors/soutenances/${defenseId}/`)
+    const response = await api.get(`/api/v1/professors/soutenances/${defenseId}`)
     return response.data
   } catch (error: any) {
     throw new Error(error.response?.data?.detail || 'Failed to fetch soutenance detail')
@@ -183,7 +201,7 @@ export const getSoutenanceDetail = async (defenseId: number) => {
 
 export const downloadReport = async (defenseId: number) => {
   try {
-    const response = await api.get(`/api/v1/professors/soutenances/${defenseId}/report/download/`, {
+    const response = await api.get(`/api/v1/professors/soutenances/${defenseId}/report/download`, {
       responseType: 'blob'
     })
     return response.data
@@ -215,7 +233,7 @@ export const submitEvaluation = async (
 ) => {
   try {
     const response = await api.post(
-      `/api/v1/professors/soutenances/${soutenanceId}/evaluation/`,
+      `/api/v1/professors/soutenances/${soutenanceId}/evaluation`,
       evaluationData
     )
     return response.data
@@ -233,13 +251,13 @@ export const getEvaluations = async () => {
   }
 }
 
-export const updateDefenseStatus = async (id: number, status: 'accepted' | 'refused') => {
+export const updateDefenseStatus = async (id: number, status: 'pending' | 'accepted' | 'refused') => {
   try {
-    const response = await api.patch(`/api/v1/thesis-defenses/${id}/`, { status });
+    const response = await api.patch(`/api/v1/thesis-defenses/${id}`, { status });
     return response.data;
   } catch (error: any) {
     if (error.response) {
-      throw new Error(error.response.data.detail || 'Failed to update defense status');
+      throw new Error(describeApiError(error.response.data?.detail, 'Failed to update defense status'));
     }
     throw new Error('Network error. Please check your connection.');
   }
@@ -296,11 +314,11 @@ export interface UpdateDefensePayload {
 
 export const updateDefenseDetails = async (id: number, payload: UpdateDefensePayload) => {
   try {
-    const response = await api.patch(`/api/v1/thesis-defenses/${id}/`, payload);
+    const response = await api.patch(`/api/v1/thesis-defenses/${id}`, payload);
     return response.data;
   } catch (error: any) {
     if (error.response) {
-      throw new Error(error.response.data.detail || 'Failed to update defense details');
+      throw new Error(describeApiError(error.response.data?.detail, 'Failed to update defense details'));
     }
     throw new Error('Network error. Please check your connection.');
   }
@@ -336,18 +354,16 @@ export const assignJuryMember = async (defenseId: number, professorId: number, r
     role: role,
   };
   try {
-    const response = await api.post(`/api/v1/thesis-defenses/${defenseId}/jury/`, payload);
+    const response = await api.post(`/api/v1/thesis-defenses/${defenseId}/jury`, payload);
     return response.data;
   } catch (error: any) {
     if (error.response) {
-      if (error.response.status === 409) {
+      // 409 with a plain string = professor already on this jury (idempotent).
+      // 409 with {message, conflicts} = real scheduling conflict -> surface it.
+      if (error.response.status === 409 && typeof error.response.data?.detail === 'string') {
         return null;
       }
-      let detail = error.response.data.detail;
-      if (typeof detail === 'object' && detail !== null) {
-        detail = JSON.stringify(detail);
-      }
-      throw new Error(detail || `Failed to assign professor ${professorId}`);
+      throw new Error(describeApiError(error.response.data?.detail, `Failed to assign professor ${professorId}`));
     }
     throw new Error('Network error. Please check your connection.');
   }
